@@ -1,0 +1,240 @@
+<title>External Relations Hub</title>
+<meta name="claude:search" content="A workflow website prototype for a DEMA External Relations department. It has a to-do dashboard with due dates, a task board shared out by weighted points, a raport filled from Google Sheets and a photo gallery. Includes sample data.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: header + tabs, one view at a time; the balance bars are the signature */
+:root{--bg:#eef2f6;--card:#fff;--fg:#14233a;--mut:#586a82;--line:#d3dce7;--accent:#1f4fb2;--on:#fff;--soft:#e3ebfa;--warn:#a2540b;--ok:#1d7450;--bad:#b3352b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1622;--card:#172231;--fg:#e6edf6;--mut:#9aabc2;--line:#2b3a4f;--accent:#85abf5;--on:#0e1622;--soft:#223451;--warn:#eaa45c;--ok:#6fca9f;--bad:#f08b81;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1622;--card:#172231;--fg:#e6edf6;--mut:#9aabc2;--line:#2b3a4f;--accent:#85abf5;--on:#0e1622;--soft:#223451;--warn:#eaa45c;--ok:#6fca9f;--bad:#f08b81;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 Inter,system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{width:100%;max-width:1040px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;margin:0;line-height:1.2;text-wrap:balance}
+h1{font-size:26px}h2{font-size:18px}h3{font-size:14px}
+header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end}
+.mut{color:var(--mut);font-size:13px}
+nav{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);padding-bottom:8px}
+nav a{padding:6px 12px;border-radius:6px;color:var(--fg);text-decoration:none;font-weight:500}
+nav a[aria-current]{background:var(--accent);color:var(--on)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:12px;min-width:0;align-content:start}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+input,select,button,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px;max-width:100%}
+button{cursor:pointer;font-weight:500}
+button.pri{background:var(--accent);color:var(--on);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+label{display:grid;gap:3px;font-size:12px;color:var(--mut)}
+label.grow{flex:1 1 200px}
+.bar{display:grid;grid-template-columns:90px 1fr 48px;gap:8px;align-items:center}
+.bar>span:first-child{overflow-wrap:anywhere}
+.track{display:flex;height:14px;background:var(--soft);border-radius:3px;overflow:hidden}
+.track i{display:block;background:var(--accent)}
+.track i.open{opacity:.4}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;background:var(--soft);border-radius:4px;padding:1px 7px;font-size:12px}
+.board{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:760px){.board{grid-template-columns:1fr}}
+.task{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;display:grid;gap:6px;margin-top:8px}
+.late{color:var(--bad);font-weight:600}.ok{color:var(--ok)}.warn{color:var(--warn)}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.stat b{display:block;font:700 24px "Space Grotesk",system-ui,sans-serif}
+ol{margin:0;padding-left:18px}
+details summary{cursor:pointer}
+.hero{background:#14336f;color:#fff;border-radius:14px;padding:20px;display:grid;gap:6px}
+.hero h2{font-size:24px}.hero small{opacity:.85;font-size:13px}
+.days{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(64px,1fr);gap:6px;overflow-x:auto;padding-bottom:4px}
+.day{border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);padding:8px 4px;text-align:center;display:grid;gap:4px;justify-items:center}
+.day b{font:700 20px "Space Grotesk",system-ui,sans-serif}.day[aria-pressed="true"]{border:2px solid var(--accent);background:var(--soft)}
+.dots{display:flex;gap:3px;height:8px;flex-wrap:wrap;justify-content:center}.dots i,.dot{width:8px;height:8px;border-radius:50%;background:var(--c);display:inline-block}
+.todo{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:14px;display:grid;gap:8px}
+.todo h3{font-size:16px}.pill{border-radius:20px;padding:2px 10px;font-size:12px;font-weight:600;background:var(--soft);white-space:nowrap}
+span.late:not(.pill){background:none}.pill.late{background:var(--bad);color:var(--on)}.pill.soon{background:var(--warn);color:var(--on)}
+.steps{display:grid;gap:4px;margin-top:8px}.steps label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--fg)}
+progress{width:100%;height:6px;accent-color:var(--accent)}
+.photos{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.photos button{padding:0;border:0;background:none;aspect-ratio:4/3;overflow:hidden;border-radius:8px}
+.photos img{width:100%;height:100%;object-fit:cover;display:block}
+dialog{border:0;border-radius:10px;padding:12px;background:var(--card);color:var(--fg);max-width:min(900px,94vw)}
+dialog img{max-height:75vh;display:block;margin:auto}dialog::backdrop{background:#000b}
+.item{text-align:left;width:100%;background:none}.item:hover{border-color:var(--accent)}
+#task[open]{width:min(440px,94vw);display:grid;gap:12px;padding:16px}
+#login{max-width:380px;margin:32px auto}
+</style>
+<div class="wrap">
+<header>
+<div><h1>External Relations Hub</h1><div class="mut">DEMA · prototype with sample data · changes stay in this browser only</div></div>
+<div id="acct" class="row"></div>
+</header>
+<section id="login" class="card" hidden><h2>Masuk</h2><form id="loginForm"><label class="grow">Email<input id="lEmail" type="email" autocomplete="username" required></label><label class="grow">Kode unik<input id="lCode" type="password" autocomplete="current-password" required></label><button class="pri">Masuk</button></form><div id="lMsg" role="status" class="mut"></div></section>
+<nav id="nav"></nav>
+<main id="main" class="wrap"></main>
+</div>
+<dialog id="task"></dialog>
+<dialog id="zoom"><img alt=""><div class="row"><span></span><form method="dialog"><button>Close</button></form></div></dialog>
+<script>
+const DESKS={"DEMA Exchange":["Contact partner DEMA","Agree date and theme","Prepare rundown","Run the visit","Write the report"],"Delegasi":["Log the invitation","Choose delegates","Send confirmation letter","Brief delegates","Collect delegation report"],"Kerjasama":["Profile the partner","Send proposal","Negotiate terms","Sign MoU","Follow up"],"FYI":["Collect information","Check the source","Write caption and design","Lead approval","Publish"],"Internasionalisasi":["Find the opportunity","Check requirements","Contact organiser","Announce to students","Record participants"]};
+const SIZES={1:"Small",3:"Medium",5:"Large"},STAGES=["To do","In progress","Review","Done"],VIEWS={dashboard:"Dashboard",tasks:"Workflow",raport:"Raport",docs:"Gallery",team:"Team"};
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
+const TODAY=plus(0),KEY="dema-hub-v2";
+const COLORS={"DEMA Exchange":"#3b78e7","Delegasi":"#d9822b","Kerjasama":"#2a9d6f","FYI":"#c2528b","Internasionalisasi":"#8a6fd1"};
+const date=(x,o)=>new Date(x+"T12:00").toLocaleDateString("en-GB",o||{weekday:"short",day:"numeric",month:"short"});
+function pic(c,label){return "data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="${c}"/><circle cx="310" cy="80" r="34" fill="#fff" opacity=".5"/><path d="M0 300L130 150L220 240L290 180L400 300Z" fill="#000" opacity=".22"/><text x="20" y="40" fill="#fff" font-family="sans-serif" font-size="20">${label}</text></svg>`)}
+function seed(){
+ const m="ABCDEFGH".split("").map(x=>({name:"Member "+x,active:true}));
+ const t=[["Exchange visit with partner faculty","DEMA Exchange",5,0,1,7,2],["Delegates for national student forum","Delegasi",3,1,1,2,2],["Media partner proposal","Kerjasama",3,2,1,3,1],["Weekly info post","FYI",1,3,3,-4,5],["Student exchange info session","Internasionalisasi",5,4,0,13,0],["Delegation report, November","Delegasi",1,5,3,-7,5],["MoU renewal follow-up","Kerjasama",3,6,2,-3,4],["Scholarship info post","FYI",1,7,0,4,0],["Partner DEMA contact list","DEMA Exchange",3,3,3,-5,5],["Conference opportunity list","Internasionalisasi",3,5,2,5,4],["Invitation replies","Delegasi",1,0,0,0,0]]
+ .map((a,i)=>({id:i+1,title:a[0],desk:a[1],pts:a[2],who:a[3],stage:a[4],due:plus(a[5]),checks:DESKS[a[1]].map((_,k)=>k<a[6]),note:""}));
+ t[1].note="Confirm names before sending the letter.";
+ const photos=[["Exchange visit","DEMA Exchange"],["Exchange visit","DEMA Exchange"],["National forum","Delegasi"],["National forum","Delegasi"],["MoU signing","Kerjasama"],["Info session","Internasionalisasi"]].map((a,i)=>({album:a[0]+" (sample)",desk:a[1],src:pic(COLORS[a[1]],"Sample photo "+(i+1))}));
+ return {members:m,tasks:t,photos,sheet:[["Name","Attendance","Initiative","Teamwork","Notes"],...m.map((x,i)=>[x.name,["100%","90%","95%","85%"][i%4],["A","B","A","B"][i%4],["A","A","B","B"][i%4],"Example note"])],next:12};
+}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+S=S||seed();
+const noTodo=()=>S.tasks.forEach(t=>t.stage=t.stage||1);noTodo();
+let me="",filter="All",day="",rep=0,msg="";
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}};
+const opened=new Set();
+// LOGIN: akun, kode unik (disimpan sebagai hash), sesi
+const SKEY="dema-hub-me";
+const sha=async c=>{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("dema-hub|"+c.trim()));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")};
+const accounts=()=>[{id:"lead",acc:S.lead},...S.members.map((m,i)=>({id:String(i),acc:m}))];
+const demoCode=id=>id==="lead"?"HRD-2026":"ANG-"+"ABCDEFGH"[+id]+"-2026";
+const newCode=()=>{const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",r=crypto.getRandomValues(new Uint8Array(8));return [...r].map(x=>A[x%32]).join("").replace(/(.{4})/,"$1-")};
+async function ensureAccounts(){
+ if(!S.lead)S.lead={name:"HRD / Chief",email:"hrd@hublu.example",hash:""};
+ S.members.forEach((m,i)=>{if(!m.email)m.email="anggota."+"abcdefgh"[i]+"@hublu.example"});
+ for(const a of accounts())if(!a.acc.hash)a.acc.hash=await sha(demoCode(a.id));
+ save();
+}
+let fails=0,lockUntil=0;
+async function doLogin(){
+ const m=$("#lMsg"),now=Date.now();
+ if(now<lockUntil){m.textContent="Terlalu banyak percobaan. Coba lagi "+Math.ceil((lockUntil-now)/1000)+" detik lagi.";return}
+ const email=$("#lEmail").value.trim().toLowerCase();let h;
+ try{h=await sha($("#lCode").value)}catch(e){m.textContent="Login tidak bisa dipakai di browser ini (perlu HTTPS).";return}
+ const hit=accounts().find(a=>a.acc.email.toLowerCase()===email&&a.acc.hash===h);
+ if(!hit){if(++fails>=5){lockUntil=Date.now()+30000;fails=0}$("#lCode").value="";m.textContent="Email atau kode salah.";return}
+ fails=0;me=hit.id;day="";m.textContent="";$("#lCode").value="";try{sessionStorage.setItem(SKEY,me)}catch(e){}render();
+}
+document.addEventListener("click",async e=>{const b=e.target.closest("button[data-newcode]");if(!b)return;
+ const id=b.dataset.newcode,a=id==="lead"?S.lead:S.members[+id],c=newCode();a.hash=await sha(c);save();
+ msg="Kode baru untuk "+a.name+": "+c+"  (catat dan kirim ke orangnya, kode ini tidak ditampilkan lagi)";render();});
+// END LOGIN
+const opt=(v,l,sel)=>`<option value="${esc(v)}"${String(v)===String(sel)?" selected":""}>${esc(l)}</option>`;
+const isLead=()=>me==="lead",mine=i=>S.tasks.filter(t=>t.who===i),sum=a=>a.reduce((n,t)=>n+t.pts,0);
+const late=t=>t.stage<3&&t.due<TODAY;
+function suggest(){
+ return S.members.map((m,i)=>({i,m,p:sum(mine(i)),o:sum(mine(i).filter(t=>t.stage<3))})).filter(x=>x.m.active).sort((a,b)=>a.p-b.p||a.o-b.o||a.i-b.i)[0];
+}
+function balance(){
+ const max=Math.max(1,...S.members.map((_,i)=>sum(mine(i))));
+ return S.members.map((m,i)=>{const d=sum(mine(i).filter(t=>t.stage==3)),p=sum(mine(i));
+ return `<div class="bar"><span>${esc(m.name)}</span><span class="track"><i style="width:${d/max*100}%"></i><i class="open" style="width:${(p-d)/max*100}%"></i></span><span class="num">${p} pt</span></div>`}).join("");
+}
+const due=t=>{const n=Math.round((new Date(t.due+"T12:00")-new Date(TODAY+"T12:00"))/864e5);return t.stage==3?["Done",""]:n<0?[-n+(n==-1?" day":" days")+" late","late"]:n==0?["Due today","soon"]:n<=2?[n==1?"Due tomorrow":"Due in 2 days","soon"]:["Due in "+n+" days",""]};
+function todo(t){
+ const can=isLead()||t.who===+me,n=t.checks.filter(Boolean).length,[txt,cls]=due(t),next=DESKS[t.desk][t.checks.indexOf(false)];
+ return `<article class="todo" style="--c:${COLORS[t.desk]}"><div class="row"><span><i class="dot"></i> ${t.desk}</span><span class="pill ${cls}">${txt}</span></div><h3>${esc(t.title)}</h3><div class="mut">${esc(S.members[t.who].name)} · ${date(t.due)} · ${t.pts} pt · ${STAGES[t.stage]}</div>${t.note?`<div>${esc(t.note)}</div>`:""}<progress max="${t.checks.length}" value="${n}" aria-label="Steps done"></progress><details data-open="${t.id}"${opened.has(t.id)?" open":""}><summary>${next?"Next: "+next:"All steps done"} (${n}/${t.checks.length})</summary><div class="steps">${DESKS[t.desk].map((x,k)=>`<label><input type="checkbox" id="c${t.id}_${k}" data-check="${t.id}" data-k="${k}"${t.checks[k]?" checked":""}${can?"":" disabled"}>${x}</label>`).join("")}</div></details></article>`;
+}
+function dashboard(){
+ const all=S.tasks.filter(t=>isLead()||t.who===+me),open=all.filter(t=>t.stage<3).sort((a,b)=>a.due.localeCompare(b.due)),n=open.filter(late).length,week=open.filter(t=>t.due>=TODAY&&t.due<=plus(6)).length,first=open[0];
+ const days=[...Array(14)].map((_,i)=>{const d=plus(i),x=open.filter(t=>t.due===d);return `<button class="day" data-day="${d}" aria-pressed="${day===d}" aria-label="${date(d)}, ${x.length} due"><span class="mut">${date(d,{weekday:"short"})}</span><b>${date(d,{day:"numeric"})}</b><span class="dots">${x.map(t=>`<i style="--c:${COLORS[t.desk]}"></i>`).join("")}</span></button>`}).join("");
+ const show=day?open.filter(t=>t.due===day):open;
+ return `<div class="hero"><small>${date(TODAY,{weekday:"long",day:"numeric",month:"long"})}</small><h2>${isLead()?"The department has":esc(S.members[+me].name)+", you have"} ${open.length} open task${open.length==1?"":"s"}</h2><div>${n} overdue · ${week} due in the next 7 days</div>${first?`<small>Do first: <b>${esc(first.title)}</b> (${due(first)[0].toLowerCase()})</small>`:""}</div>
+ <div><div class="row"><h2>Next 14 days</h2>${day?'<button data-day="">Show all tasks</button>':'<span class="mut">Tap a date to filter</span>'}</div></div><div class="days">${days}</div>
+ <h2>${day?"Due "+date(day):"To-do list"}</h2><div class="grid">${show.map(todo).join("")||'<div class="card mut">Nothing due here.</div>'}</div>
+ <div class="card"><h2>Workload balance</h2><div class="mut">Solid is done, faded is still open. Small = 1 pt, Medium = 3, Large = 5.</div>${balance()}</div>`;
+}
+function tasks(){
+ const s=suggest();
+ const add=isLead()?`<div class="card"><h2>Add a task</h2><form id="addTask"><label class="grow">Task<input id="tTitle" required></label><label>Jobdesk<select id="tDesk">${Object.keys(DESKS).map(d=>opt(d,d)).join("")}</select></label><label>Size<select id="tPts">${Object.entries(SIZES).map(([v,l])=>opt(v,l+" · "+v+" pt",3)).join("")}</select></label><label>Due<input id="tDue" type="date" required value="${plus(7)}"></label><label class="grow">Note<input id="tNote" placeholder="Anything they should know"></label><label>Assign to<select id="tWho">${opt("auto","Fairest"+(s?" ("+s.m.name+")":""))}${S.members.map((m,i)=>m.active?opt(i,m.name):"").join("")}</select></label><button class="pri">Add task</button></form><div class="mut" role="status">${esc(msg)||"“Fairest” picks the active member with the fewest points."}</div></div>`:"";
+ const list=S.tasks.filter(t=>filter==="All"||t.desk===filter);
+ return add+`<div class="row"><label>Show jobdesk<select id="filter">${["All",...Object.keys(DESKS)].map(d=>opt(d,d,filter)).join("")}</select></label></div>
+ ${assigned(list)}`;
+}
+function assigned(list){
+ return `<div class="card"><h2>${isLead()?"Who is doing what":"Your tasks"}</h2><div class="mut">Tap a task to open its files and work status.</div><div class="grid">${S.members.map((m,i)=>{if(!isLead()&&i!==+me)return "";const x=list.filter(t=>t.who===i).sort((a,b)=>(a.stage==3)-(b.stage==3)||a.due.localeCompare(b.due));
+ return `<section class="todo"><div class="row"><h3>${esc(m.name)}</h3><span class="pill">${sum(x)} pt</span></div>${m.active?"":'<div class="warn">On leave</div>'}${x.map(t=>{const [txt,cls]=due(t);return `<button class="item" data-task="${t.id}" style="--c:${COLORS[t.desk]}"><i class="dot"></i> ${esc(t.title)}<div class="mut">${t.desk} · ${STAGES[t.stage]}${t.stage<3?` · <span class="${cls}">${txt}</span>`:""}</div></button>`}).join("")||'<div class="mut">No tasks assigned.</div>'}</section>`}).join("")}</div></div>`;
+}
+let openId=0;
+function pop(){
+ const t=S.tasks.find(x=>x.id===openId),box=$("#task");if(!t||!(isLead()||t.who===+me))return box.close();
+ const files=t.files||[];
+ box.innerHTML=`<div class="row"><h2>${esc(t.title)}</h2><form method="dialog"><button aria-label="Close">✕</button></form></div>
+ <div class="mut"><i class="dot" style="--c:${COLORS[t.desk]}"></i> ${t.desk} · ${esc(S.members[t.who].name)} · due ${date(t.due)}</div>${t.note?`<div>${esc(t.note)}</div>`:""}
+ <label>Work status<select data-move="${t.id}">${STAGES.map((n,k)=>k?opt(k,n,t.stage):"").join("")}</select></label>
+ <h3>Files</h3>${files.map((f,i)=>`<div class="row"><a href="${esc(f.url)}" target="_blank" rel="noopener" style="color:var(--accent);overflow-wrap:anywhere">${esc(f.name)}</a><button data-unfile="${i}" aria-label="Remove ${esc(f.name)}">Remove</button></div>`).join("")||'<div class="mut">No files yet.</div>'}
+ <form id="addFile"><label class="grow">File name<input id="fName" required></label><label class="grow">Google Drive link<input id="fUrl" type="url" pattern="https?://.+" placeholder="https://" required></label><button class="pri">Add file</button></form>`;
+}
+function raport(){
+ const [head,...rows]=S.sheet,names=rows.map(r=>r[0]);
+ const i=isLead()?Math.min(rep,rows.length-1):names.indexOf(S.members[+me].name),r=rows[i];
+ return `${isLead()?`<div><label>Member<select id="rep">${names.map((x,k)=>opt(k,x,i)).join("")}</select></label></div>`:""}<div class="card">${r?`<h2>Raport · ${esc(r[0])}</h2><table><tbody>${head.slice(1).map((h,k)=>`<tr><th>${esc(h)}</th><td>${esc(r[k+1]||"–")}</td></tr>`).join("")}</tbody></table>`:'<div class="mut">No row in the sheet matches this member name.</div>'}</div>
+ ${isLead()?`<div class="card"><h2>Bring in your Google Sheet</h2><div class="mut">Select the cells in Google Sheets, header row included and names in the first column. Copy, then paste here.</div><textarea id="paste" rows="4" aria-label="Paste cells from Google Sheets"></textarea><div><button class="pri" id="import">Update raport</button></div><div role="status" class="mut">${esc(msg)}</div></div>`:""}`;
+}
+function docs(){
+ const albums=[...new Set(S.photos.map(p=>p.album))];
+ return `<div class="card"><h2>Add photos</h2><form id="addPhoto"><label class="grow">Event name<input id="pAlbum" required></label><label>Jobdesk<select id="pDesk">${Object.keys(DESKS).map(d=>opt(d,d)).join("")}</select></label><label>Photos<input id="pFiles" type="file" accept="image/*" multiple required></label><button class="pri">Add photos</button></form><div role="status" class="mut">${esc(msg)}</div></div>
+ ${albums.map(a=>{const x=S.photos.filter(p=>p.album===a);return `<section class="card" style="--c:${COLORS[x[0].desk]}"><div class="row"><h2>${esc(a)}</h2><span><i class="dot"></i> ${x[0].desk} · ${x.length} photo${x.length==1?"":"s"}</span></div><div class="photos">${x.map(p=>`<button data-zoom="${S.photos.indexOf(p)}" aria-label="Enlarge photo from ${esc(a)}"><img src="${esc(p.src)}" alt="${esc(a)}"></button>`).join("")}</div></section>`}).join("")}`;
+}
+const shrink=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image;im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",.75))};im.onerror=no;im.src=u});
+function team(){
+ if(!isLead())return `<div class="card">Only HRD and leads can manage the team.</div>`;
+ const acc=(id,a)=>`<input id="e${id}" type="email" data-email="${id}" value="${esc(a.email)}" aria-label="Email ${esc(a.name)}"><button data-newcode="${id}">New code</button>`;
+ return `<div class="card"><h2>Members</h2><div class="mut">Rename the sample members (names must match the raport sheet). Untick someone on leave or in exams so they get no new tasks. “New code” makes a fresh unique code and shows it once.</div><div role="status" class="warn">${esc(msg)}</div>
+ <div class="row"><b>${esc(S.lead.name)}</b>${acc("lead",S.lead)}</div>
+ ${S.members.map((m,i)=>`<div class="row"><input id="n${i}" data-name="${i}" value="${esc(m.name)}" aria-label="Member ${i+1} name">${acc(i,m)}<label style="display:flex;gap:6px"><input type="checkbox" id="a${i}" data-active="${i}"${m.active?" checked":""}>Available</label></div>`).join("")}<div><button id="reset">Restore sample data</button></div></div>`;
+}
+function render(){
+ if($("#task").open)pop();
+ const v=VIEWS[location.hash.slice(1)]?location.hash.slice(1):"dashboard";
+ // LOGIN: tampilkan halaman login kalau belum masuk
+ const on=me!=="";$("#login").hidden=on;$("#nav").hidden=!on;$("#main").hidden=!on;
+ $("#acct").innerHTML=on?`<span class="mut">${esc(isLead()?S.lead.name:S.members[+me].name)}</span><button id="logout">Log out</button>`:"";
+ if(!on)return;
+ $("#nav").innerHTML=Object.entries(VIEWS).map(([k,l])=>`<a href="#${k}"${k===v?' aria-current="page"':""}>${l}</a>`).join("");
+ $("#main").innerHTML={dashboard,tasks,raport,docs,team}[v]();
+}
+document.addEventListener("change",e=>{const t=e.target,d=t.dataset;
+ if(t.id==="who"){me=t.value;msg="";day=""}else if(t.id==="filter")filter=t.value;else if(t.id==="rep")rep=+t.value;
+ else if(d.email!==undefined){const v=t.value.trim().toLowerCase();
+  if(v&&!accounts().some(a=>a.id!==d.email&&a.acc.email.toLowerCase()===v))(d.email==="lead"?S.lead:S.members[+d.email]).email=v;else msg="Email itu kosong atau sudah dipakai akun lain."}
+ else if(d.check){const x=S.tasks.find(k=>k.id===+d.check);x.checks[+d.k]=t.checked;const n=x.checks.filter(Boolean).length;x.stage=n===x.checks.length?2:1}
+ else if(d.move){const x=S.tasks.find(k=>k.id===+d.move);x.stage=+t.value;if(x.stage==3)x.checks.fill(true)}
+ else if(d.name){const m=S.members[+d.name],v=t.value.trim();if(v){S.sheet.forEach(r=>{if(r[0]===m.name)r[0]=v});m.name=v}}
+ else if(d.active)S.members[+d.active].active=t.checked;else return;
+ save();render();});
+document.addEventListener("toggle",e=>{const id=+e.target.dataset?.open;if(id)e.target.open?opened.add(id):opened.delete(id)},true);
+document.addEventListener("submit",async e=>{if(e.target.method==="dialog")return;e.preventDefault();
+ if(e.target.id==="loginForm"){await doLogin();return}
+ if(e.target.id==="addTask"){const w=$("#tWho").value,s=suggest(),who=w==="auto"?(s&&s.i):+w;
+  if(who===undefined){msg="No one is available. Tick a member in Team first."}else{
+  const desk=$("#tDesk").value;S.tasks.push({id:S.next++,title:$("#tTitle").value,desk,pts:+$("#tPts").value,who,stage:1,due:$("#tDue").value,note:$("#tNote").value,checks:DESKS[desk].map(()=>false)});msg="Assigned to "+S.members[who].name+"."}save();}
+ else if(e.target.id==="addFile"){const t=S.tasks.find(x=>x.id===openId);(t.files=t.files||[]).push({name:$("#fName").value,url:$("#fUrl").value});save()}
+ else{const album=$("#pAlbum").value,desk=$("#pDesk").value;let bad=0,add=[];for(const f of $("#pFiles").files){try{add.push({album,desk,src:await shrink(f)})}catch(x){bad++}}
+  S.photos.unshift(...add);msg=add.length+" added."+(bad?" "+bad+" could not be read; use JPG or PNG.":"")+(save()?"":" Browser storage is full, so they will disappear on reload.")}
+ render();});
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(b.id==="reset"){S=seed();noTodo();msg="";ensureAccounts().then(()=>{save();render()});return}
+ else if(b.id==="logout"){me="";day="";msg="";try{sessionStorage.removeItem(SKEY)}catch(e){}}
+ else if(b.id==="import"){const rows=$("#paste").value.split("\n").filter(x=>x.trim()).map(x=>x.replace(/\r/g,"").split("\t"));
+  if(rows.length<2||rows[0].length<2)msg="Paste at least a header row and one member row, copied from Google Sheets.";else{S.sheet=rows;rep=0;msg="Raport updated with "+(rows.length-1)+" rows."}}
+ else if(d.task){openId=+d.task;pop();$("#task").showModal();return}
+ else if(d.unfile!==undefined)S.tasks.find(x=>x.id===openId).files.splice(+d.unfile,1);
+ else if(d.day!==undefined)day=day===d.day?"":d.day;
+ else if(d.zoom){const p=S.photos[+d.zoom],z=$("#zoom");z.querySelector("img").src=p.src;z.querySelector("img").alt=p.album;z.querySelector("span").textContent=p.album;z.showModal();return}
+ else return;
+ save();render();});
+addEventListener("hashchange",()=>{msg="";render()});
+async function init(){
+ try{await ensureAccounts()}catch(e){$("#lMsg").textContent="Login tidak bisa dipakai di browser ini (perlu HTTPS)."}
+ try{const v=sessionStorage.getItem(SKEY);if(v!==null&&S.lead&&accounts().some(a=>a.id===v))me=v}catch(e){}
+ render();
+}
+init();
+</script>
